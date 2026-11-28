@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>NoName Personality Scanner</title>
+    <link rel="stylesheet" href="style.css">
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <small>NONAME / PERSONALITY SCANNER</small>
+      <h1>人物分析端末</h1>
+      <p id="status" role="status">データ読み込み中…</p>
+      <label><input id="sound" type="checkbox"> 効果音</label>
+    </header>
+    <main>
+      <input id="q" type="search" placeholder="名前・特徴で検索" aria-label="名前・特徴で検索">
+      <div id="grid"></div>
+      <footer>LINE上の会話から見た印象です。性格診断ではありません。共有前に本人の了承を得てください。</footer>
+    </main>
+    <dialog id="detail">
+      <div class="toolbar">
+        <button id="skip">演出スキップ</button>
+        <button id="close">閉じる</button>
+      </div>
+      <small id="phase"></small>
+      <h2 id="name"></h2>
+      <p id="type"></p>
+      <div id="scan"></div>
+      <section id="result">
+        <h3>会話の特徴</h3>
+        <p id="tags"></p>
+        <h3>人物像</h3>
+        <p id="desc"></p>
+        <h3>会話傾向チャート</h3>
+        <p>数値は未集計です。根拠のない点数は表示しません。</p>
+      </section>
+    </dialog>
+  </body>
+</html>
