@@ -5,23 +5,66 @@ const hideBoot = () => { $('boot').hidden = true; };
 $('bootSkip').onclick = hideBoot;
 const dialog = $('detail');
 
-function beep() {
+const activeSounds = new Set();
+
+function stopSounds() {
+  for (const oscillator of activeSounds) {
+    try { oscillator.stop(); } catch {}
+  }
+  activeSounds.clear();
+}
+
+function tone(from, to = from, duration = .12, delay = 0, volume = .035, type = 'sine') {
   if (!$('sound').checked) return;
   try {
     audio ??= new (window.AudioContext || window.webkitAudioContext)();
-    audio.resume();
-    const o = audio.createOscillator(), g = audio.createGain();
-    o.frequency.value = 880;
-    g.gain.value = .035;
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    const o = audio.createOscillator();
+    const g = audio.createGain();
+    const start = audio.currentTime + delay;
+    const end = start + duration;
+    o.type = type;
+    o.frequency.setValueAtTime(from, start);
+    o.frequency.exponentialRampToValueAtTime(to, end);
+    g.gain.setValueAtTime(.0001, start);
+    g.gain.exponentialRampToValueAtTime(volume, start + Math.min(.025, duration / 3));
+    g.gain.exponentialRampToValueAtTime(.0001, end);
     o.connect(g);
     g.connect(audio.destination);
-    o.start();
-    o.stop(audio.currentTime + .12);
+    activeSounds.add(o);
+    o.onended = () => { activeSounds.delete(o); o.disconnect(); g.disconnect(); };
+    o.start(start);
+    o.stop(end + .01);
   } catch {}
 }
 
+function beep() { tone(880, 1100, .12); }
+
+function radarSound() {
+  tone(220, 1450, 1, 0, .025, 'triangle');
+  for (let i = 0; i < 6; i++) {
+    tone(620 + i * 120, 680 + i * 120, .055, i * .15, .018);
+  }
+}
+
+function radarCompleteSound() {
+  tone(1047, 1047, .12, 0, .035);
+  tone(1568, 1568, .22, .10, .028);
+}
+
+function analysisCompleteSound() {
+  tone(660, 1320, .22, 0, .025, 'triangle');
+  tone(1047, 1047, .32, .20, .025);
+  tone(1568, 1568, .38, .20, .018);
+}
+
+$('sound').addEventListener('change', () => {
+  if (!$('sound').checked) stopSounds();
+});
+
 function finish(instant = false) {
   clearTimeout(timer);
+  if (instant) stopSounds();
   $('phase').textContent = 'ANALYSIS COMPLETE';
   $('result').hidden = false;
   $('skip').disabled = true;
@@ -31,6 +74,7 @@ function finish(instant = false) {
 }
 
 function open(p) {
+  stopSounds();
   clearInterval(textTimer);
   selected = p;
   cancelAnimationFrame(frame);
@@ -79,6 +123,7 @@ $('q').oninput = render;
 $('skip').onclick = () => finish(true);
 $('close').onclick = () => dialog.close();
 dialog.addEventListener('close', () => {
+  stopSounds();
   clearTimeout(timer);
   cancelAnimationFrame(frame);
   clearInterval(textTimer);
@@ -154,11 +199,13 @@ function drawRadar(person, instant = false) {
     paint(1);
     return;
   }
+  radarSound();
   const start = performance.now();
   function step(now) {
     const t = Math.min(1, (now - start) / 1000);
     paint(1 - (1 - t) ** 3);
     if (t < 1) frame = requestAnimationFrame(step);
+    else if (dialog.open) radarCompleteSound();
   }
   paint(0);
   frame = requestAnimationFrame(step);
@@ -173,7 +220,11 @@ function revealText(instant) {
   nodes.forEach(node => { node.textContent = ''; });
   let i = 0, j = 0;
   textTimer = setInterval(() => {
-    if (!dialog.open || i >= nodes.length) { clearInterval(textTimer); return; }
+    if (!dialog.open || i >= nodes.length) {
+      clearInterval(textTimer);
+      if (dialog.open) analysisCompleteSound();
+      return;
+    }
     j += 5;
     nodes[i].textContent = full[i].slice(0, j);
     if (j >= full[i].length) { i++; j = 0; }
