@@ -137,8 +137,8 @@ function drawRadar(person, instant = false) {
     return value;
   });
   $('scoreNote').textContent = complete
-    ? '語句の出現割合による参考値。能力や性格の優劣ではありません。'
-    : '語句の出現割合による参考値。材料不足・該当語句なしは未判定。';
+    ? '発言内容に基づく暫定的な参考値。能力や性格の優劣ではありません。'
+    : '発言内容に基づく暫定的な参考値。材料不足は未判定。';
   function paint(t) {
     let shape = complete ? `<polygon points="${polygon(values.map(v => v * 18 * t))}" fill="#54d6c5" fill-opacity=".23" stroke="#79dcd3" stroke-width="2"/>` : '';
     values.forEach((v, i) => {
@@ -185,7 +185,7 @@ $('save').onclick = async () => {
   if (!p) return;
   const canvas = document.createElement('canvas');
   canvas.width = 900;
-  const lines = [p.tags, p.description, ...Object.entries(p.details || {}).map(([k,v]) => k + '：' + v), '語句の出現率による参考値。性格診断ではありません。'];
+  const lines = [p.tags, p.description, ...Object.entries(p.details || {}).map(([k,v]) => k + '：' + v), '発言内容に基づく暫定的な参考値。性格診断ではありません。'];
   const measure = canvas.getContext('2d');
   measure.font = '28px sans-serif';
   const wrapped = lines.map(line => {
