@@ -8,6 +8,13 @@
     <script defer src="app.js"></script>
   </head>
   <body>
+    <div id="boot" role="status">
+      <small>NONAME SYSTEM / INITIALIZING</small>
+      <h2>PERSONALITY SCANNER</h2>
+      <p id="bootText">データベース接続中…</p>
+      <div class="bootTrack"><div id="bootBar"></div></div>
+      <button id="bootSkip">起動演出をスキップ</button>
+    </div>
     <header>
       <small>NONAME / PERSONALITY SCANNER</small>
       <h1>人物分析端末</h1>
@@ -17,7 +24,7 @@
     <main>
       <input id="q" type="search" placeholder="名前・特徴で検索" aria-label="名前・特徴で検索">
       <div id="grid"></div>
-      <footer>LINE上の会話から見た印象です。性格診断ではありません。共有前に本人の了承を得てください。</footer>
+      <footer>LINE上の会話から見た印象です。数値は語句の出現率による参考値です。性格診断ではありません。共有前に本人の了承を得てください。</footer>
     </main>
     <dialog id="detail">
       <div class="toolbar">
@@ -37,6 +44,8 @@
         <p id="tags"></p>
         <h3>人物像</h3>
         <p id="desc"></p>
+        <div id="details"></div>
+        <button id="save">分析カードを画像保存</button>
 
       </section>
     </dialog>

@@ -162,3 +162,37 @@ dialog::backdrop {
   color: #a8bdcc;
   font-size: 11px;
 }
+
+.complete { box-shadow: 0 0 25px #79dcd344; }
+.complete #result { animation: reveal .65s ease both; }
+@keyframes reveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+#save { width: 100%; margin-top: 12px; }
+#details p { overflow-wrap: anywhere; }
+@media(max-width: 420px) { header,main { padding: 14px; } dialog { padding: 14px; } }
+
+#boot {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: #101e30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+#boot[hidden] { display: none; }
+.bootTrack {
+  width: min(280px, 90%);
+  height: 4px;
+  background: #38566c;
+  margin: 16px 0 24px;
+}
+#bootBar {
+  height: 100%;
+  width: 0;
+  background: #79dcd3;
+  transition: width .5s;
+}
+#details p { white-space: pre-wrap; }
