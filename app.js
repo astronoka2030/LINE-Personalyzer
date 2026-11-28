@@ -6,6 +6,8 @@ $('bootSkip').onclick = hideBoot;
 const dialog = $('detail');
 
 const activeSounds = new Set();
+const RADAR_MS = 3000;
+const SCAN_MS = 1600;
 
 function stopSounds() {
   for (const oscillator of activeSounds) {
@@ -40,16 +42,16 @@ function tone(from, to = from, duration = .12, delay = 0, volume = .035, type = 
 
 function beep() { tone(880, 1100, .12); }
 
-function radarSound() {
-  tone(220, 1450, 1, 0, .025, 'triangle');
+function radarSound(delay = 0) {
+  tone(220, 1450, RADAR_MS / 1000, delay, .065, 'triangle');
   for (let i = 0; i < 6; i++) {
-    tone(620 + i * 120, 680 + i * 120, .055, i * .15, .018);
+    tone(620 + i * 120, 680 + i * 120, .055, delay + i * .48, .045);
   }
 }
 
-function radarCompleteSound() {
-  tone(1047, 1047, .12, 0, .035);
-  tone(1568, 1568, .22, .10, .028);
+function radarCompleteSound(delay = 0) {
+  tone(1047, 1047, .12, delay, .055);
+  tone(1568, 1568, .22, delay + .10, .045);
 }
 
 function analysisCompleteSound() {
@@ -65,12 +67,15 @@ $('sound').addEventListener('change', () => {
 function finish(instant = false) {
   clearTimeout(timer);
   if (instant) stopSounds();
-  $('phase').textContent = 'ANALYSIS COMPLETE';
+  $('phase').textContent = instant ? 'ANALYSIS COMPLETE' : 'ANALYZING…';
   $('result').hidden = false;
-  $('skip').disabled = true;
-  drawRadar(selected, instant);
-  revealText(instant);
-  dialog.classList.add('complete');
+  $('skip').disabled = instant;
+  drawRadar(selected, instant, () => {
+    revealText(instant);
+    dialog.classList.add('complete');
+    $('phase').textContent = 'ANALYSIS COMPLETE';
+    $('skip').disabled = true;
+  });
 }
 
 function open(p) {
@@ -97,10 +102,15 @@ function open(p) {
   void $('scan').offsetWidth;
   $('scan').style.animation = '';
   dialog.showModal();
-  beep();
-  setTimeout(() => { if (dialog.open && selected === p && !$('skip').disabled) beep(); }, 350);
-  setTimeout(() => { if (dialog.open && selected === p && !$('skip').disabled) beep(); }, 700);
-  timer = setTimeout(finish, 1600);
+  // Schedule the full sound sequence during the original tap.
+  tone(880, 1100, .12);
+  tone(880, 1100, .12, .35);
+  tone(880, 1100, .12, .70);
+  if (!reduced.matches && p.scores?.some(v => Number.isInteger(v) && v >= 1 && v <= 5)) {
+    radarSound(SCAN_MS / 1000);
+    radarCompleteSound((SCAN_MS + RADAR_MS) / 1000);
+  }
+  timer = setTimeout(() => finish(false), SCAN_MS);
 }
 
 function render() {
@@ -147,7 +157,7 @@ fetch('data.json')
     $('status').textContent = '読み込み失敗：Webサーバー上で開いてください。';
   });
 
-function drawRadar(person, instant = false) {
+function drawRadar(person, instant = false, done = () => {}) {
   cancelAnimationFrame(frame);
   const axes = ['交流', '情報共有', '提案', 'ユーモア', '気遣い', '実務報告'];
   const values = axes.map((_, i) => {
@@ -197,15 +207,15 @@ function drawRadar(person, instant = false) {
   }
   if (instant || values.every(v => v === null) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     paint(1);
+    done();
     return;
   }
-  radarSound();
   const start = performance.now();
   function step(now) {
-    const t = Math.min(1, (now - start) / 1000);
-    paint(1 - (1 - t) ** 3);
+    const t = Math.min(1, (now - start) / RADAR_MS);
+    paint(t * t * (3 - 2 * t));
     if (t < 1) frame = requestAnimationFrame(step);
-    else if (dialog.open) radarCompleteSound();
+    else if (dialog.open) done();
   }
   paint(0);
   frame = requestAnimationFrame(step);
@@ -263,6 +273,7 @@ $('save').onclick = async () => {
   c.fillText(p.name, 50, 155);
   c.font = '32px sans-serif';
   c.fillText(p.type, 50, 205);
+  if (!$('skip').disabled) finish(true);
   drawRadar(p, true);
   const svg = $('radar').cloneNode(true);
   svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
