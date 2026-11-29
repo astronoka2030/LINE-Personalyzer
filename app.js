@@ -196,13 +196,13 @@ function drawRadar(person, instant = false, done = () => {}) {
   });
   $('scoreNote').textContent = complete
     ? '発言内容に基づく暫定的な参考値。能力や性格の優劣ではありません。'
-    : '発言内容に基づく暫定的な参考値。材料不足は未判定。';
+    : '発言内容に基づく暫定的な参考値。材料不足は未判定（図形上は0点）。';
   function paint(t) {
-    let shape = complete ? `<polygon points="${polygon(values.map(v => v * 18 * t))}" fill="#54d6c5" fill-opacity=".23" stroke="#79dcd3" stroke-width="2"/>` : '';
+    let shape = `<polygon points="${polygon(values.map(v => (v ?? 0) * 18 * t))}" fill="#54d6c5" fill-opacity=".23" stroke="#79dcd3" stroke-width="2"/>`;
     values.forEach((v, i) => {
-      cells[i].textContent = v === null ? '未判定' : `${Math.round(v * t)}/5`;
-      if (v !== null) {
-        const [x, y] = point(i, v * 18 * t);
+      cells[i].textContent = v === null ? '0/5（未判定）' : `${Math.round(v * t)}/5`;
+      {
+        const [x, y] = point(i, (v ?? 0) * 18 * t);
         shape += `<circle cx="${x}" cy="${y}" r="3" fill="#aaffee"/>`;
       }
     });
@@ -310,7 +310,7 @@ $('save').onclick = async () => {
   } finally { URL.revokeObjectURL(url); }
   const axes = ['交流','情報共有','提案','ユーモア','気遣い','実務報告'];
   c.font = '28px sans-serif';
-  axes.forEach((a,i) => c.fillText(a + '  ' + (p.scores[i] == null ? '未判定' : p.scores[i] + '/5'), 55 + (i%2)*430, 755 + Math.floor(i/2)*42));
+  axes.forEach((a,i) => c.fillText(a + '  ' + (p.scores[i] == null ? '0/5（未判定）' : p.scores[i] + '/5'), 55 + (i%2)*430, 755 + Math.floor(i/2)*42));
   let y = 925;
   for (const group of wrapped) {
     for (const line of group) { c.fillText(line, 55, y); y += 40; }
