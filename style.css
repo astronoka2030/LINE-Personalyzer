@@ -164,7 +164,7 @@ dialog::backdrop {
 }
 
 .complete { box-shadow: 0 0 25px #79dcd344; }
-.complete #result { animation: reveal .65s ease both; }
+
 @keyframes reveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 #save { width: 100%; margin-top: 12px; }
 #details p { overflow-wrap: anywhere; }
@@ -196,3 +196,11 @@ dialog::backdrop {
   transition: width .5s;
 }
 #details p { white-space: pre-wrap; }
+
+#analysisText[hidden], #analysisText [hidden], #save[hidden] { display: none; }
+.typing::after {
+  content: "▌";
+  color: #79dcd3;
+  animation: cursorBlink .7s steps(1) infinite;
+}
+@keyframes cursorBlink { 50% { opacity: 0; } }

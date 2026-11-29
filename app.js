@@ -70,17 +70,17 @@ function finish(instant = false) {
   $('phase').textContent = instant ? 'ANALYSIS COMPLETE' : 'ANALYZING…';
   $('result').hidden = false;
   $('skip').disabled = instant;
+  clearTimeout(textTimer);
   drawRadar(selected, instant, () => {
-    revealText(instant);
-    dialog.classList.add('complete');
-    $('phase').textContent = 'ANALYSIS COMPLETE';
-    $('skip').disabled = true;
+    $('phase').textContent = 'READING ANALYSIS…';
+    if (instant || reduced.matches) revealText(true);
+    else textTimer = setTimeout(() => revealText(false), 300);
   });
 }
 
 function open(p) {
   stopSounds();
-  clearInterval(textTimer);
+  clearTimeout(textTimer);
   selected = p;
   cancelAnimationFrame(frame);
   clearTimeout(timer);
@@ -97,6 +97,9 @@ function open(p) {
   dialog.classList.remove('complete');
   $('phase').textContent = 'SCANNING…';
   $('result').hidden = true;
+  $('analysisText').hidden = true;
+  $('save').hidden = true;
+  dialog.scrollTop = 0;
   $('skip').disabled = false;
   $('scan').style.animation = 'none';
   void $('scan').offsetWidth;
@@ -136,7 +139,7 @@ dialog.addEventListener('close', () => {
   stopSounds();
   clearTimeout(timer);
   cancelAnimationFrame(frame);
-  clearInterval(textTimer);
+  clearTimeout(textTimer);
 });
 
 fetch('data.json')
@@ -222,23 +225,42 @@ function drawRadar(person, instant = false, done = () => {}) {
 }
 
 function revealText(instant) {
-  clearInterval(textTimer);
-  const nodes = [$('desc'), ...$('details').querySelectorAll('p')];
-  const full = [selected.description, ...Object.values(selected.details || {})];
-  nodes.forEach((node, i) => { node.textContent = full[i]; });
-  if (instant || reduced.matches) return;
-  nodes.forEach(node => { node.textContent = ''; });
+  clearTimeout(textTimer);
+  const nodes = [...$('analysisText').querySelectorAll('h3, p')];
+  const full = ['会話の特徴', selected.tags, '人物像', selected.description,
+    ...Object.entries(selected.details || {}).flat()];
+  nodes.forEach((node, i) => {
+    node.classList.remove('typing');
+    node.textContent = instant ? full[i] : '';
+    node.hidden = !instant;
+  });
+  $('analysisText').hidden = false;
+  function complete() {
+    dialog.classList.add('complete');
+    $('phase').textContent = 'ANALYSIS COMPLETE';
+    $('skip').disabled = true;
+    $('save').hidden = false;
+    if (!instant) analysisCompleteSound();
+  }
+  if (instant) { complete(); return; }
   let i = 0, j = 0;
-  textTimer = setInterval(() => {
-    if (!dialog.open || i >= nodes.length) {
-      clearInterval(textTimer);
-      if (dialog.open) analysisCompleteSound();
-      return;
-    }
-    j += 5;
-    nodes[i].textContent = full[i].slice(0, j);
-    if (j >= full[i].length) { i++; j = 0; }
-  }, 18);
+  function step() {
+    if (!dialog.open) return;
+    if (i >= nodes.length) { complete(); return; }
+    const node = nodes[i];
+    const chars = Array.from(String(full[i] ?? ''));
+    node.hidden = false;
+    node.classList.add('typing');
+    j++;
+    node.textContent = chars.slice(0, j).join('');
+    if (j % 4 === 1) tone(1050, 850, .025, 0, .018, 'triangle');
+    if (j >= chars.length) {
+      node.classList.remove('typing');
+      i++; j = 0;
+      textTimer = setTimeout(step, 300);
+    } else textTimer = setTimeout(step, 30);
+  }
+  step();
 }
 
 $('save').onclick = async () => {

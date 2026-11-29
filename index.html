@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>NoName Personality Scanner</title>
-    <link rel="stylesheet" href="style.css">
-    <script defer src="app.js?v=20261129-2"></script>
+    <link rel="stylesheet" href="style.css?v=20261129-3">
+    <script defer src="app.js?v=20261129-3"></script>
   </head>
   <body>
     <div id="boot" role="status">
@@ -40,12 +40,14 @@
         <svg id="radar" viewBox="0 0 340 250" role="img" aria-label="会話傾向チャート"></svg>
         <div id="scores"></div>
         <p id="scoreNote"></p>
+        <div id="analysisText" hidden>
         <h3>会話の特徴</h3>
         <p id="tags"></p>
         <h3>人物像</h3>
         <p id="desc"></p>
         <div id="details"></div>
-        <button id="save">分析カードを画像保存</button>
+        </div>
+        <button id="save" hidden>分析カードを画像保存</button>
 
       </section>
     </dialog>
