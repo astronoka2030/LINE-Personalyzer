@@ -85,6 +85,7 @@ function open(p) {
   cancelAnimationFrame(frame);
   clearTimeout(timer);
   for (const k of ['name', 'type', 'tags']) $(k).textContent = p[k];
+  $('type').textContent = p.type + (p.status ? ` / ${p.status}メンバー` : '');
   $('desc').textContent = p.description;
   $('details').replaceChildren();
   for (const [label, value] of Object.entries(p.details || {})) {
@@ -119,8 +120,15 @@ function open(p) {
 function render() {
   const q = $('q').value.toLowerCase();
   $('grid').replaceChildren();
-  data.filter(p => Object.values(p).join(' ').toLowerCase().includes(q))
-    .forEach(p => {
+  const matches = data.filter(p => [p.name, p.type, p.tags, p.description, p.status || '現役'].join(' ').toLowerCase().includes(q));
+  for (const status of ['現役', '引退', '移籍']) {
+    const members = matches.filter(p => (p.status || '現役') === status);
+    if (!members.length) continue;
+    const heading = document.createElement('h3');
+    heading.style.gridColumn = '1 / -1';
+    heading.textContent = `${status}メンバー / ${members.length}名`;
+    $('grid').append(heading);
+    for (const p of members) {
       const b = document.createElement('button');
       b.className = 'card';
       const n = document.createElement('strong'), s = document.createElement('span');
@@ -129,7 +137,8 @@ function render() {
       b.append(n, s);
       b.onclick = () => open(p);
       $('grid').append(b);
-    });
+    }
+  }
 }
 
 $('q').oninput = render;
@@ -142,7 +151,7 @@ dialog.addEventListener('close', () => {
   clearTimeout(textTimer);
 });
 
-fetch('data.json')
+fetch('data.json?v=20261129-6')
   .then(r => {
     if (!r.ok) throw Error();
     return r.json();
